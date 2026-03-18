@@ -159,8 +159,10 @@ if [ "$NEEDS_AGENTS_GEN" -eq 1 ] && [ "$NEEDS_BUILD" -eq 0 ]; then
   )
 fi
 
-# 2. Ensure Playwright's Chromium is available
-if ! ensure_playwright_browser; then
+# 2. Ensure Playwright's Chromium is available (skip with GSTACK_SKIP_BROWSER=1)
+if [ "${GSTACK_SKIP_BROWSER:-}" = "1" ]; then
+  echo "Skipping browser setup (GSTACK_SKIP_BROWSER=1)"
+elif ! ensure_playwright_browser; then
   echo "Installing Playwright Chromium..."
   (
     cd "$SOURCE_GSTACK_DIR"
@@ -182,17 +184,17 @@ if ! ensure_playwright_browser; then
       node -e "require('playwright')" 2>/dev/null || npm install --no-save playwright
     )
   fi
-fi
 
-if ! ensure_playwright_browser; then
-  if [ "$IS_WINDOWS" -eq 1 ]; then
-    echo "gstack setup failed: Playwright Chromium could not be launched via Node.js" >&2
-    echo "  This is a known issue with Bun on Windows (oven-sh/bun#4253)." >&2
-    echo "  Ensure Node.js is installed and 'node -e \"require('playwright')\"' works." >&2
-  else
-    echo "gstack setup failed: Playwright Chromium could not be launched" >&2
+  if ! ensure_playwright_browser; then
+    if [ "$IS_WINDOWS" -eq 1 ]; then
+      echo "gstack setup failed: Playwright Chromium could not be launched via Node.js" >&2
+      echo "  This is a known issue with Bun on Windows (oven-sh/bun#4253)." >&2
+      echo "  Ensure Node.js is installed and 'node -e \"require('playwright')\"' works." >&2
+    else
+      echo "gstack setup failed: Playwright Chromium could not be launched" >&2
+    fi
+    exit 1
   fi
-  exit 1
 fi
 
 # 3. Ensure ~/.gstack global state directory exists
